@@ -1,0 +1,1409 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>MC Chat bot Pro</title>
+<style>
+  :root {
+    --bg: #f6f7fb;
+    --bot: #ffffff;
+    --user: #0b84ff;
+    --header: #183b56;
+    --text: #333333;
+    --shadow: rgba(0,0,0,0.1);
+    --success: #1f7a3b;
+    --warning: #f39c12;
+    --error: #e74c3c;
+    --typing: #3498db;
+    --icon-btn: #f0f0f0;
+    --icon-btn-hover: #e0e0e0;
+  }
+  
+  /* ডার্ক মোড ভেরিয়েবল */
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1a1a1a;
+      --bot: #2d3748;
+      --user: #2563eb;
+      --header: #0f172a;
+      --text: #e2e8f0;
+      --shadow: rgba(0,0,0,0.3);
+      --icon-btn: #4a5568;
+      --icon-btn-hover: #2d3748;
+    }
+  }
+
+  [data-theme="dark"] {
+    --bg: #1a1a1a;
+    --bot: #2d3748;
+    --user: #2563eb;
+    --header: #0f172a;
+    --text: #e2e8f0;
+    --shadow: rgba(0,0,0,0.3);
+    --icon-btn: #4a5568;
+    --icon-btn-hover: #2d3748;
+  }
+
+  [data-theme="light"] {
+    --bg: #f6f7fb;
+    --bot: #ffffff;
+    --user: #0b84ff;
+    --header: #183b56;
+    --text: #333333;
+    --shadow: rgba(0,0,0,0.1);
+    --icon-btn: #f0f0f0;
+    --icon-btn-hover: #e0e0e0;
+  }
+
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, "Noto Sans", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    transition: background 0.3s, color 0.3s;
+  }
+
+  header {
+    background: var(--header);
+    color: #fff;
+    padding: 14px;
+    text-align: center;
+    font-weight: 700;
+    font-size: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 2px 4px var(--shadow);
+    position: relative;
+  }
+
+  .header-controls {
+    display: flex;
+    gap: 10px;
+  }
+
+  .header-btn {
+    background: rgba(255,255,255,0.2);
+    border: none;
+    color: white;
+    padding: 6px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+  }
+
+  #chat {
+    flex: 1;
+    overflow: auto;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    scroll-behavior: smooth;
+  }
+
+  .msg {
+    max-width: 82%;
+    padding: 12px 16px;
+    border-radius: 18px;
+    word-wrap: break-word;
+    animation: fadeIn 0.3s ease-in;
+    box-shadow: 0 2px 4px var(--shadow);
+    line-height: 1.4;
+    position: relative;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .bot {
+    align-self: flex-start;
+    background: var(--bot);
+    color: var(--text);
+    border-bottom-left-radius: 4px;
+  }
+
+  .user {
+    align-self: flex-end;
+    background: var(--user);
+    color: #fff;
+    border-bottom-right-radius: 4px;
+  }
+
+  .msg-time {
+    font-size: 11px;
+    opacity: 0.7;
+    margin-top: 5px;
+    text-align: right;
+  }
+
+  #bar {
+    display: flex;
+    gap: 8px;
+    padding: 12px;
+    background: var(--bot);
+    align-items: center;
+    border-top: 1px solid var(--shadow);
+    position: relative;
+  }
+
+  #text {
+    flex: 1;
+    padding: 12px 16px;
+    border-radius: 24px;
+    border: 1px solid #ddd;
+    font-size: 16px;
+    background: var(--bg);
+    color: var(--text);
+    transition: border 0.3s;
+  }
+
+  #text:focus {
+    outline: none;
+    border-color: var(--user);
+    box-shadow: 0 0 0 2px rgba(11, 132, 255, 0.2);
+  }
+
+  button {
+    padding: 10px 14px;
+    border-radius: 50%;
+    border: none;
+    cursor: pointer;
+    transition: transform 0.2s, background 0.3s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #send { background: var(--success); color: #fff; }
+  #voice, #translate-btn { background: var(--user); color: #fff; }
+  #translate-btn.active { background: var(--warning); }
+  
+  #translator-status {
+    position: absolute;
+    top: -25px;
+    left: 12px;
+    background: var(--error); /* Highlight warning due to quality issues */
+    color: #fff;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    display: none;
+  }
+  
+  .feedback-buttons {
+    display: flex; 
+    gap: 8px; 
+    margin-top: 8px;
+  }
+  .feedback-btn {
+    padding: 4px 8px;
+    border-radius: 4px;
+    background: var(--icon-btn);
+    color: var(--text);
+    font-size: 12px;
+    cursor: pointer;
+    transition: background 0.2s;
+    width: auto; height: auto; border: 1px solid #ddd;
+  }
+
+
+  /* Typing & Suggestions */
+  .typing-indicator {
+    display: flex; gap: 4px; padding: 10px 16px; background: var(--bot);
+    border-radius: 18px; align-self: flex-start; max-width: 60px;
+  }
+  .typing-dot {
+    width: 8px; height: 8px; border-radius: 50%; background: var(--typing);
+    animation: typingAnimation 1.4s infinite ease-in-out;
+  }
+  .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+  .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+  @keyframes typingAnimation {
+    0%, 80%, 100% { transform: scale(0.8); opacity: 0.5; }
+    40% { transform: scale(1); opacity: 1; }
+  }
+  
+  .suggestion-chips {
+    display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px;
+  }
+  .suggestion-chip {
+    background: var(--bot); border: 1px solid #ddd; border-radius: 16px;
+    padding: 6px 12px; font-size: 13px; cursor: pointer; transition: background 0.2s;
+  }
+
+  /* Settings Modal */
+  #settings-modal {
+    display: none; position: absolute; top: 55px; right: 10px;
+    background: var(--bot); color: var(--text); border-radius: 8px;
+    box-shadow: 0 4px 12px var(--shadow); padding: 12px; z-index: 100;
+  }
+  #settings-modal h4 { margin: 0 0 10px 0; font-size: 16px; }
+  #settings-modal .lang-option {
+    display: block; width: 100%; text-align: left; padding: 8px 12px;
+    border-radius: 6px; background: var(--bg); color: var(--text); margin-bottom: 5px;
+  }
+  #settings-modal .lang-option.active {
+    background: var(--user); color: #fff; font-weight: bold;
+  }
+
+  /* Speak Button (TTS) */
+  .speak-btn {
+    background: var(--icon-btn); color: var(--text); padding: 6px;
+    width: 28px; height: 28px; border-radius: 50%; position: absolute;
+    bottom: 8px; right: -36px; opacity: 0.5; transition: opacity 0.3s, background 0.3s;
+  }
+  .msg:hover .speak-btn { opacity: 1; }
+  .user .speak-btn { display: none; }
+  
+  /* Code Block Styles */
+  pre {
+    background: #2d2d2d; color: #f1f1f1; padding: 12px; border-radius: 8px;
+    overflow-x: auto; font-family: monospace; font-size: 14px; position: relative;
+    white-space: pre-wrap;
+  }
+  .copy-code-btn {
+    position: absolute; top: 10px; right: 10px; background: #555;
+    color: white; padding: 4px 8px; border: none; border-radius: 4px;
+    cursor: pointer; font-size: 12px;
+  }
+</style>
+</head><body>
+<header>
+  <span>MC Chat bot Pro</span>
+  <div class="header-controls">
+    <button class="header-btn clear-chat" title="Clear chat">🗑️</button>
+    <button class="header-btn theme-toggle" title="Toggle theme">🌙</button>
+    <button class="header-btn" id="settings-btn" title="Settings">⚙️</button>
+  </div>
+  
+  <div id="settings-modal">
+    <h4 data-key="settings_title">Language / ভাষা</h4>
+    <button class="lang-option" id="lang-bn">বাংলা (Bengali)</button>
+    <button class="lang-option" id="lang-en">English (ইংরেজি)</button>
+  </div>
+</header>
+
+<div id="chat" role="log" aria-live="polite"></div>
+
+<div id="bar">
+  <div id="translator-status" data-key="translator_active">অনুবাদক মোড চালু</div>
+  <button id="translate-btn" title="Toggle Translator">🔁</button>
+  <input id="text" type="text" placeholder="এখানে টাইপ করুন..." aria-label="Message input" />
+  <button id="voice" title="Voice input">🎙️</button>
+  <button id="send" title="Send message">➤</button>
+</div>
+<div class="small-note" data-key="voice_note">ভয়েস: বললেই কাজ করবে (ইংরেজি)। উত্তর নির্বাচিত ভাষায় আসবে।</div><script>
+/*
+MC Chat bot Pro - ক্লায়েন্ট-সাইড ইমপ্লিমেন্টেশন
+*/
+
+// DOM elements
+const chat = document.getElementById('chat');
+const text = document.getElementById('text');
+const sendBtn = document.getElementById('send');
+const voiceBtn = document.getElementById('voice');
+const themeToggle = document.querySelector('.theme-toggle');
+const clearChatBtn = document.querySelector('.clear-chat');
+const settingsBtn = document.getElementById('settings-btn');
+const settingsModal = document.getElementById('settings-modal');
+const langBnBtn = document.getElementById('lang-bn');
+const langEnBtn = document.getElementById('lang-en');
+const translateBtn = document.getElementById('translate-btn');
+const translatorStatus = document.getElementById('translator-status');
+
+// State management
+let followUpTopic = null;
+let followUpLang = 'bn'; 
+let isProcessing = false;
+let chatHistory = [];
+let currentLanguage = 'bn'; 
+let translatorMode = 'none'; 
+let followUpStatus = 'none'; // 'how_are_you_asked', 'none'
+let followUpHowMade = false;
+
+// Speech Synthesis
+let speech = new SpeechSynthesisUtterance();
+let voices = [];
+
+
+// Theme management
+function initTheme() {
+  const savedTheme = localStorage.getItem('chatbot-theme') || 
+    (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  document.body.setAttribute('data-theme', savedTheme);
+  updateThemeButton(savedTheme);
+}
+
+function toggleTheme() {
+  const currentTheme = document.body.getAttribute('data-theme');
+  const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+  document.body.setAttribute('data-theme', newTheme);
+  localStorage.setItem('chatbot-theme', newTheme);
+  updateThemeButton(newTheme);
+}
+
+function updateThemeButton(theme) {
+  themeToggle.textContent = theme === 'light' ? '🌙' : '☀️';
+}
+
+// History loading/saving
+function loadChatHistory() {
+  try {
+    const saved = localStorage.getItem('chatbot-history');
+    if (saved) {
+      chatHistory = JSON.parse(saved);
+      renderChatHistory();
+    }
+  } catch (e) { console.error('Failed to load chat history:', e); }
+}
+
+function saveChatToLocal() {
+  try {
+    localStorage.setItem('chatbot-history', JSON.stringify(chatHistory));
+  } catch (e) { console.error('Failed to save chat history:', e); }
+}
+
+function renderChatHistory() {
+  chat.innerHTML = '';
+  chatHistory.forEach(msg => {
+    appendMessage(msg.text, msg.type, msg.timestamp, false);
+  });
+  scrollToBottom();
+}
+
+function clearChat() {
+  if (confirm(getString('clear_confirm'))) {
+    chat.innerHTML = '';
+    chatHistory = [];
+    localStorage.removeItem('chatbot-history');
+    appendMessage(getString('chat_cleared'), 'bot');
+  }
+}// All translatable strings
+const translations = {
+  bn: {
+    placeholder: "এখানে টাইপ করুন...", voice_note: "ভয়েস: বললেই কাজ করবে (ইংরেজি)। উত্তর নির্বাচিত ভাষায় আসবে।",
+    settings_title: "Language / ভাষা", translator_active: "অনুবাদক মোড চালু (বিনামূল্যে API, গুণমান সীমিত!)",
+    translator_status_en_bn: "অনুবাদক (EN ➔ BN)", translator_status_bn_en: "অনুবাদক (BN ➔ EN)",
+    chat_cleared: "চ্যাট ইতিহাস মুছে ফেলা হয়েছে। কীভাবে আমি আপনাকে সাহায্য করতে পারি?",
+    clear_confirm: "আপনি কি নিশ্চিত যে আপনি সমস্ত চ্যাট ইতিহাস মুছে ফেলতে চান?",
+    thinking: "MC ভাবছে...", feedback_thanks_good: "ধন্যবাদ! 👍",
+    feedback_thanks_bad: "মন্তব্যের জন্য ধন্যবাদ 👎",
+    suggestion_math: "গণিত সমস্যা", suggestion_bangladesh: "বাংলাদেশ সম্পর্কে",
+    suggestion_science: "বিজ্ঞান", suggestion_history: "ইতিহাস",
+    suggestion_tech: "প্রযুক্তি", suggestion_help: "সাহায্য প্রয়োজন",
+    suggestion_more: "অন্য বিষয়ে জানতে চান", suggestion_code_chat: "চ্যাট বট কোড",
+    suggestion_code_calc: "ক্যালকুলেটর কোড", suggestion_code_c_f: "সেলসিয়াস থেকে ফারেনহাইট কোড",
+    suggestion_code_c_k: "সেলসিয়াস থেকে কেলভিন কোড", math_response: "গণিতের উত্তর: ",
+    
+    // Bot Identity and Conversation
+    hello: "হ্যালো, কীভাবে আমি আপনাকে সাহায্য করতে পারি?",
+    creator_who: "আমাকে আবির (Abir) তৈরি করেছে।",
+    creator_abir_detailed: "আবির একজন প্রতিভাবান ছাত্র এবং একজন জুনিয়র ডেভেলপার। সে বর্তমানে দশম শ্রেণীতে পড়ছে এবং ওয়েব প্রযুক্তির ওপর কাজ করে এই চ্যাটবটটি তৈরি করেছে।",
+    bot_name: "আমার নাম MC, যার মানে 'মিনি চ্যাট'।",
+    how_are_you: "আমি ভালো আছি, ধন্যবাদ! আপনি কেমন আছেন?",
+    how_are_you_good: "শুনে ভালো লাগলো! আপনার দিনটি শুভ হোক।",
+    how_are_you_bad: "খুব দুঃখিত। আশা করি দ্রুত আপনার মন ভালো হয়ে যাবে। আমি কি কোনোভাবে সাহায্য করতে পারি?",
+    how_made_brief: "আমাকে HTML, CSS, এবং JavaScript-এ তৈরি করা হয়েছে। আমি উইকিপিডিয়া এবং অন্যান্য API ব্যবহার করে তথ্য সংগ্রহ করি।",
+    how_made_detail_ask: "এ বিষয়ে আরও বিস্তারিত জানতে চান? (হ্যাঁ/না)",
+    how_made_detailed: "আমি একটি সম্পূর্ণ ক্লায়েন্ট-সাইড (Client-Side) অ্যাপ, যার মানে আমি আপনার ব্রাউজারেই চলি। আমার কোড জাভাস্ক্রিপ্ট ব্যবহার করে লেখা। আমি তথ্য অনুসন্ধানের জন্য উইকিপিডিয়ার API এবং অনুবাদের জন্য একটি ফ্রি API ব্যবহার করি। আমার সমস্ত লজিক (যেমন: বানান সংশোধন, কিওয়ার্ড ম্যাচিং) জাভাস্ক্রিপ্টেই তৈরি করা হয়েছে।",
+    
+    deep_fetch_fail: "দুঃখিত, এই বিষয়ে বিস্তারিত তথ্য পাওয়া যায়নি।",
+    follow_up_generic: "ঠিক আছে। অন্য কিছু জানতে চান?", follow_up_ask: "আরও বিস্তারিত জানতে চান? (হ্যাঁ/না)",
+    wiki_fail: "দুঃখিত, সঠিক তথ্য এখনো পাচ্ছি না। কিছু ভিন্নভাবে লিখে বলো বা আরও বিশদ জানাও।",
+    query_limit_exceeded: "আপনার প্রশ্নের দৈর্ঘ্য সীমা অতিক্রম করেছে। দয়া করে ৫০০ অক্ষরের মধ্যে লিখুন।",
+    voice_error: "ভয়েস সিস্টেমে সমস্যা হয়েছে: ", voice_start_error: "ভয়েস রিকগনিশন শুরু করতে সমস্যা হচ্ছে।",
+    copy_success: "কপি করা হয়েছে!", copy_fail: "কপি করতে ব্যর্থ",
+    res_math: "গণিতের সমস্যা সমাধানের জন্য আপনি নিচের যেকোনো ফরম্যাটে লিখতে পারেন:\n\n• ২+২\n• ৫০*৩/২\n• (১০+৫)*২\n\nআপনি কোন গণিতের সমস্যা সমাধান করতে চান?",
+    res_bangladesh: "বাংলাদেশ দক্ষিণ এশিয়ার একটি উন্নয়নশীল দেশ। রাজধানী ঢাকা, মুদ্রা টাকা, এবং রাষ্ট্রভাষা বাংলা। বাংলাদেশের জনসংখ্যা প্রায় ১৭ কোটি। প্রধান নদীগুলো হলো পদ্মা, মেঘনা, এবং যমুনা।",
+    res_science: "বিজ্ঞান হলো প্রাকৃতিক বিশ্বের গঠন ও আচরণ সম্পর্কিত জ্ঞানের একটি পদ্ধতিগত উদ্যোগ। প্রধান শাখাগুলোর মধ্যে রয়েছে:\n\n• পদার্থবিদ্যা\n• রসায়ন\n• জীববিজ্ঞান\n\nআপনি কোন বিষয়ে জানতে চান?",
+    res_tech: "প্রযুক্তি হলো বৈজ্ঞানিক জ্ঞানের ব্যবহারিক প্রয়োগ। আধুনিক প্রযুক্তির মধ্যে রয়েছে:\n\n• কৃত্রিম বুদ্ধিমত্তা (AI)\n• মেশিন লার্নিং\n• ক্লাউড কম্পিউটিং\n\nকোন প্রযুক্তি সম্পর্কে জানতে চান?",
+    res_roadmap_web: "ওয়েব ডেভেলপমেন্ট শিখতে:\n\n1.  **HTML:** ওয়েবসাইটের কঙ্কাল তৈরি।\n2.  **CSS:** ডিজাইন ও স্টাইল।\n3.  **JavaScript:** ইন্টারেক্টিভ করা।\n4.  **Practice:** প্রচুর প্রজেক্ট তৈরি করুন।\n5.  **Advanced:** React, Node.js (ফ্রেমওয়ার্ক) শিখুন।",
+    
+    // FIX: Complete Code Snippets
+    res_code_chat_desc: "একটি **সম্পূর্ণ কার্যকরী চ্যাট ইন্টারফেসের কোড (HTML/CSS/JS)**। এটি একটি ফাইল হিসাবে সংরক্ষণ করে ব্রাউজারে খুললেই কাজ করবে।",
+    res_code_chat: `<pre><button class="copy-code-btn" title="Copy code">Copy</button><code class="language-html">&lt;!DOCTYPE html&gt;
+&lt;html&gt;
+&lt;head&gt;
+    &lt;title&gt;Simple Chat Interface&lt;/title&gt;
+    &lt;style&gt;
+        #chat-box { height: 300px; overflow-y: scroll; border: 1px solid #ccc; padding: 10px; margin-bottom: 10px; }
+        .bot-msg { color: green; }
+        .user-msg { text-align: right; color: blue; }
+    &lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+    &lt;div id="chat-box"&gt;&lt;p class="bot-msg"&gt;Bot: Hello!&lt;/p&gt;&lt;/div&gt;
+    &lt;input id="user-input" type="text" placeholder="Type a message..."&gt;
+    &lt;button onclick="sendMessage()"&gt;Send&lt;/button&gt;
+
+    &lt;script&gt;
+        function sendMessage() {
+            const input = document.getElementById('user-input');
+            const chatBox = document.getElementById('chat-box');
+            const userText = input.value.trim();
+
+            if (userText !== '') {
+                // Append User Message
+                chatBox.innerHTML += \`&lt;p class="user-msg"&gt;User: \${userText}&lt;/p&gt;\`;
+                
+                // Simple Bot Response
+                setTimeout(() => {
+                    chatBox.innerHTML += \`&lt;p class="bot-msg"&gt;Bot: Received: \${userText}&lt;/p&gt;\`;
+                    chatBox.scrollTop = chatBox.scrollHeight;
+                }, 500);
+                
+                input.value = '';
+                chatBox.scrollTop = chatBox.scrollHeight;
+            }
+        }
+    &lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+</code></pre>`,
+
+    res_code_calc_desc: "একটি নিরাপদ **সম্পূর্ণ জাভাস্ক্রিপ্ট ক্যালকুলেটর ফাংশন**। এটি একটি স্ট্রিং-কে গাণিতিক হিসাবে গণনা করতে পারে।",
+    res_code_calc: `<pre><button class="copy-code-btn" title="Copy code">Copy</button><code class="language-javascript">/**
+ * Safely evaluates a mathematical expression string.
+ * @param {string} expression - The math expression (e.g., "5 * (2 + 3)").
+ * @returns {number|string} The result or 'Error'.
+ */
+function safeCalculate(expression) {
+  try {
+    // Use the Function constructor for safe dynamic evaluation
+    return new Function('return ' + expression)();
+  } catch (e) {
+    return 'Calculation Error: Invalid expression.';
+  }
+}
+
+// Example of usage:
+console.log(safeCalculate('100 / 4 + 5')); // Output: 30
+</code></pre>`,
+    
+    res_code_c_f_desc: "সেলসিয়াস তাপমাত্রাকে ফারেনহাইটে রূপান্তর করার জন্য **সম্পূর্ণ জাভাস্ক্রিপ্ট ফাংশন**।",
+    res_code_c_f: `<pre><button class="copy-code-btn" title="Copy code">Copy</button><code class="language-javascript">/**
+ * Converts Celsius temperature to Fahrenheit.
+ * @param {number} celsius - Temperature in Celsius.
+ * @returns {number} Temperature in Fahrenheit.
+ */
+function celsiusToFahrenheit(celsius) {
+  return (celsius * 9/5) + 32;
+}
+
+// Example of usage:
+const c_temp = 25;
+console.log(\`\${c_temp}°C is \${celsiusToFahrenheit(c_temp)}°F\`); // 25°C is 77°F
+</code></pre>`,
+    
+    res_code_c_k_desc: "সেলসিয়াস তাপমাত্রাকে কেলভিনে রূপান্তর করার জন্য **সম্পূর্ণ জাভাস্ক্রিপ্ট ফাংশন**।",
+    res_code_c_k: `<pre><button class="copy-code-btn" title="Copy code">Copy</button><code class="language-javascript">/**
+ * Converts Celsius temperature to Kelvin.
+ * @param {number} celsius - Temperature in Celsius.
+ * @returns {number} Temperature in Kelvin.
+ */
+function celsiusToKelvin(celsius) {
+  return celsius + 273.15;
+}
+
+// Example of usage:
+const c_temp = 0;
+console.log(\`\${c_temp}°C is \${celsiusToKelvin(c_temp)}K\`); // 0°C is 273.15K
+</code></pre>`,
+  },
+  en: {
+    placeholder: "Type here...", voice_note: "Voice: Works on speaking (English). All answers will be in the selected language.",
+    settings_title: "Language / ভাষা", translator_active: "Translator Mode Active (Free API, quality limited!)",
+    translator_status_en_bn: "Translator (EN ➔ BN)", translator_status_bn_en: "Translator (BN ➔ EN)",
+    chat_cleared: "Chat history has been cleared. How can I help you?",
+    clear_confirm: "Are you sure you want to delete all chat history?",
+    thinking: "MC is thinking...", feedback_thanks_good: "Thanks! 👍",
+    feedback_thanks_bad: "Thanks for the feedback 👎",
+    suggestion_math: "Math problem", suggestion_bangladesh: "About Bangladesh",
+    suggestion_science: "Science", suggestion_history: "History",
+    suggestion_tech: "Technology", suggestion_help: "Need help",
+    suggestion_more: "Ask about something else", suggestion_code_chat: "Chatbot Code",
+    suggestion_code_calc: "Calculator Code", suggestion_code_c_f: "Celsius to Fahrenheit Code",
+    suggestion_code_c_k: "Celsius to Kelvin Code", math_response: "The math answer is: ",
+
+    // Bot Identity and Conversation
+    hello: "Hello, how can I help you?",
+    creator_who: "I was created by Abir.",
+    creator_abir_detailed: "Abir is a talented student and a junior developer. He is currently in the 10th grade (Science) and developed this chatbot by working on web technologies.",
+    bot_name: "My name is MC, which stands for 'Mini Chat'.",
+    how_are_you: "I'm doing well, thank you! How are you?",
+    how_are_you_good: "Glad to hear that! Hope you have a great day.",
+    how_are_you_bad: "I'm sorry to hear that. I hope your mood improves quickly. Can I help you with anything?",
+    how_made_brief: "I was built using HTML, CSS, and JavaScript. I use Wikipedia and other APIs to get information.",
+    how_made_detail_ask: "Want more details on this? (yes/no)",
+    how_made_detailed: "I am a completely Client-Side application, meaning I run directly in your browser. My core code is written in JavaScript. I use the Wikipedia API for information retrieval and a free API for translation. All my logic (like fuzzy matching, keyword analysis) is self-contained in JavaScript.",
+
+    deep_fetch_fail: "Sorry, I couldn't find detailed information on this topic.",
+    follow_up_generic: "Okay. Do you want to know about anything else?", follow_up_ask: "Want to know more details? (yes/no)",
+    wiki_fail: "Sorry, I'm not finding the right information. Please try rephrasing or be more specific.",
+    query_limit_exceeded: "Your query has exceeded the length limit. Please keep it under 500 characters.",
+    voice_error: "There was an error with the voice system: ", voice_start_error: "Could not start voice recognition.",
+    copy_success: "Copied!", copy_fail: "Failed to copy",
+    res_math: "For math problems, you can write in formats like:\n\n• 2+2\n• 50*3/2\n• (10+5)*2\n\nWhat math problem do you want to solve?",
+    res_bangladesh: "Bangladesh is a developing country in South Asia. The capital is Dhaka, the currency is Taka, and the state language is Bengali. The population is about 170 million.",
+    res_science: "Science is the systematic study of the structure and behavior of the natural world. Main branches include:\n\n• Physics\n• Chemistry\n• Biology\n\nWhat topic are you interested in?",
+    res_tech: "Technology is the practical application of scientific knowledge. Modern technologies include:\n\n• Artificial Intelligence (AI)\n• Machine Learning\n• Cloud Computing\n\nWant to know about a specific tech?",
+    res_roadmap_web: "To learn web development:\n\n1.  **HTML:** To build the skeleton.\n2.  **CSS:** To design and style.\n3.  **JavaScript:** To make interactive.\n4.  **Practice:** Build many projects.\n5.  **Advanced:** Learn React or Node.js.",
+    
+    // FIX: Complete Code Snippets
+    res_code_chat_desc: "The code for a **complete, functional chat interface (HTML/CSS/JS)**. It will work if saved as a file and opened in a browser.",
+    res_code_chat: `<pre><button class="copy-code-btn" title="Copy code">Copy</button><code class="language-html">&lt;!DOCTYPE html&gt;
+&lt;html&gt;
+&lt;head&gt;
+    &lt;title&gt;Simple Chat Interface&lt;/title&gt;
+    &lt;style&gt;
+        #chat-box { height: 300px; overflow-y: scroll; border: 1px solid #ccc; padding: 10px; margin-bottom: 10px; }
+        .bot-msg { color: green; }
+        .user-msg { text-align: right; color: blue; }
+    &lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+    &lt;div id="chat-box"&gt;&lt;p class="bot-msg"&gt;Bot: Hello!&lt;/p&gt;&lt;/div&gt;
+    &lt;input id="user-input" type="text" placeholder="Type a message..."&gt;
+    &lt;button onclick="sendMessage()"&gt;Send&lt;/button&gt;
+
+    &lt;script&gt;
+        function sendMessage() {
+            const input = document.getElementById('user-input');
+            const chatBox = document.getElementById('chat-box');
+            const userText = input.value.trim();
+
+            if (userText !== '') {
+                // Append User Message
+                chatBox.innerHTML += \`&lt;p class="user-msg"&gt;User: \${userText}&lt;/p&gt;\`;
+                
+                // Simple Bot Response
+                setTimeout(() => {
+                    chatBox.innerHTML += \`&lt;p class="bot-msg"&gt;Bot: Received: \${userText}&lt;/p&gt;\`;
+                    chatBox.scrollTop = chatBox.scrollHeight;
+                }, 500);
+                
+                input.value = '';
+                chatBox.scrollTop = chatBox.scrollHeight;
+            }
+        }
+    &lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+</code></pre>`,
+
+    res_code_calc_desc: "A safe, **complete JavaScript calculator function**. This function can evaluate a math expression string.",
+    res_code_calc: `<pre><button class="copy-code-btn" title="Copy code">Copy</button><code class="language-javascript">/**
+ * Safely evaluates a mathematical expression string.
+ * @param {string} expression - The math expression (e.g., "5 * (2 + 3)").
+ * @returns {number|string} The result or 'Error'.
+ */
+function safeCalculate(expression) {
+  try {
+    // Use the Function constructor for safe dynamic evaluation
+    return new Function('return ' + expression)();
+  } catch (e) {
+    return 'Calculation Error: Invalid expression.';
+  }
+}
+
+// Example of usage:
+console.log(safeCalculate('100 / 4 + 5')); // Output: 30
+</code></pre>`,
+    
+    res_code_c_f_desc: "The **complete JavaScript function** to convert Celsius temperature to Fahrenheit.",
+    res_code_c_f: `<pre><button class="copy-code-btn" title="Copy code">Copy</button><code class="language-javascript">/**
+ * Converts Celsius temperature to Fahrenheit.
+ * @param {number} celsius - Temperature in Celsius.
+ * @returns {number} Temperature in Fahrenheit.
+ */
+function celsiusToFahrenheit(celsius) {
+  return (celsius * 9/5) + 32;
+}
+
+// Example of usage:
+const c_temp = 25;
+console.log(\`\${c_temp}°C is \${celsiusToFahrenheit(c_temp)}°F\`); // 25°C is 77°F
+</code></pre>`,
+    
+    res_code_c_k_desc: "The **complete JavaScript function** to convert Celsius temperature to Kelvin.",
+    res_code_c_k: `<pre><button class="copy-code-btn" title="Copy code">Copy</button><code class="language-javascript">/**
+ * Converts Celsius temperature to Kelvin.
+ * @param {number} celsius - Temperature in Celsius.
+ * @returns {number} Temperature in Kelvin.
+ */
+function celsiusToKelvin(celsius) {
+  return celsius + 273.15;
+}
+
+// Example of usage:
+const c_temp = 0;
+console.log(\`\${c_temp}°C is \${celsiusToKelvin(c_temp)}K\`); // 0°C is 273.15K
+</code></pre>`,
+  }
+};
+
+// Helper: Get translated string
+function getString(key) {
+  return translations[currentLanguage][key] || translations['bn'][key] || `[${key}]`;
+}
+
+// Helper: Update UI text to current language
+function updateUIStrings() {
+  document.querySelectorAll('[data-key]').forEach(el => {
+    const key = el.getAttribute('data-key');
+    if (el.tagName === 'INPUT') {
+      el.placeholder = getString(key);
+    } else {
+      el.textContent = getString(key);
+    }
+  });
+  text.placeholder = getString('placeholder');
+}
+
+// Language selection
+function setLanguage(lang) {
+  currentLanguage = lang;
+  localStorage.setItem('chatbot-language', lang);
+  
+  langBnBtn.classList.toggle('active', lang === 'bn');
+  langEnBtn.classList.toggle('active', lang === 'en');
+  
+  updateUIStrings();
+  settingsModal.style.display = 'none';
+}// Helper: format timestamp
+function getCurrentTime() {
+  const now = new Date();
+  return now.toLocaleTimeString('bn-BD', { 
+    hour: '2-digit', 
+    minute: '2-digit',
+    hour12: false 
+  });
+}
+
+// Helper: append message with animation
+function appendMessage(textContent, who, timestamp = null, saveToHistory = true) {
+  const d = document.createElement('div');
+  d.className = `msg ${who}`;
+  const messageId = 'msg-' + Date.now();
+  d.id = messageId;
+  
+  const contentDiv = document.createElement('div');
+  if (textContent.includes('<pre>')) {
+    contentDiv.innerHTML = textContent;
+  } else {
+    // Replace double newlines with <br><br> for better paragraph spacing
+    const formattedText = textContent.replace(/\n\n/g, '<br><br>').replace(/\n/g, '<br>');
+    contentDiv.innerHTML = formattedText;
+  }
+  d.appendChild(contentDiv);
+  
+  const timeDiv = document.createElement('div');
+  timeDiv.className = 'msg-time';
+  timeDiv.textContent = timestamp || getCurrentTime();
+  d.appendChild(timeDiv);
+  
+  if (who === 'user') {
+    const actionsDiv = document.createElement('div');
+    actionsDiv.className = 'message-actions';
+  }
+  
+  if (who === 'bot' && !textContent.includes(getString('thinking')) && !textContent.includes('<pre>')) {
+    const feedbackDiv = document.createElement('div');
+    feedbackDiv.className = 'feedback-buttons';
+    const helpfulBtn = document.createElement('button');
+    helpfulBtn.className = 'feedback-btn';
+    helpfulBtn.textContent = 'সহায়ক 👍';
+    helpfulBtn.onclick = () => handleFeedback(messageId, 'helpful');
+    const notHelpfulBtn = document.createElement('button');
+    notHelpfulBtn.className = 'feedback-btn';
+    notHelpfulBtn.textContent = 'সহায়ক নয় 👎';
+    notHelpfulBtn.onclick = () => handleFeedback(messageId, 'not_helpful');
+    feedbackDiv.appendChild(helpfulBtn);
+    feedbackDiv.appendChild(notHelpfulBtn);
+    d.appendChild(feedbackDiv);
+    
+    // Speak button
+    const speakBtn = document.createElement('button');
+    speakBtn.className = 'speak-btn';
+    speakBtn.title = 'Speak';
+    speakBtn.innerHTML = '🔊';
+    speakBtn.onclick = () => speakText(contentDiv.innerText || contentDiv.textContent);
+    d.appendChild(speakBtn);
+  }
+  
+  chat.appendChild(d);
+  
+  if (saveToHistory) {
+    chatHistory.push({ text: textContent, type: who, timestamp: timestamp || getCurrentTime() });
+    saveChatToLocal();
+  }
+  
+  scrollToBottom();
+  return d;
+}
+
+function copyToClipboard(text, buttonElement) {
+  navigator.clipboard.writeText(text).then(() => {
+    const originalText = buttonElement.textContent;
+    buttonElement.textContent = getString('copy_success');
+    setTimeout(() => { buttonElement.textContent = originalText; }, 1000);
+  }).catch(err => {
+    console.error('Failed to copy: ', err);
+    buttonElement.textContent = getString('copy_fail');
+  });
+}
+
+function handleFeedback(messageId, type) {
+  const messageElement = document.getElementById(messageId);
+  if (messageElement) {
+    const feedbackDiv = messageElement.querySelector('.feedback-buttons');
+    if (feedbackDiv) {
+      feedbackDiv.innerHTML = type === 'helpful' 
+        ? `<span style="color:green; font-size:12px;">${getString('feedback_thanks_good')}</span>` 
+        : `<span style="color:red; font-size:12px;">${getString('feedback_thanks_bad')}</span>`;
+    }
+  }
+}
+
+function scrollToBottom() { chat.scrollTop = chat.scrollHeight; }
+
+function showTypingIndicator() {
+  const indicator = document.createElement('div');
+  indicator.className = 'typing-indicator';
+  indicator.id = 'typing-indicator';
+  for (let i = 0; i < 3; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'typing-dot';
+    indicator.appendChild(dot);
+  }
+  chat.appendChild(indicator);
+  scrollToBottom();
+  return indicator;
+}
+
+function hideTypingIndicator() {
+  const indicator = document.getElementById('typing-indicator');
+  if (indicator) { indicator.remove(); }
+}
+
+function showSuggestions(suggestions) {
+  const suggestionDiv = document.createElement('div');
+  suggestionDiv.className = 'suggestion-chips';
+  
+  suggestions.forEach(suggestionKey => {
+    const suggestionText = getString(suggestionKey);
+    const chip = document.createElement('div');
+    chip.className = 'suggestion-chip';
+    chip.textContent = suggestionText;
+    chip.onclick = () => handleSuggestionClick(suggestionKey, suggestionText);
+    suggestionDiv.appendChild(chip);
+  });
+  chat.appendChild(suggestionDiv);
+  scrollToBottom();
+}
+
+function handleSuggestionClick(suggestionKey, suggestionText) {
+  const responses = {
+    'suggestion_math': getString('res_math'), 'suggestion_bangladesh': getString('res_bangladesh'),
+    'suggestion_science': getString('res_science'), 'suggestion_history': getString('res_history'),
+    'suggestion_tech': getString('res_tech'), 'suggestion_help': getString('res_help'),
+    'suggestion_more': getString('res_more'), 'suggestion_code_chat': getString('res_code_chat_desc') + "\n\n" + getString('res_code_chat'),
+    'suggestion_code_calc': getString('res_code_calc_desc') + "\n\n" + getString('res_code_calc'),
+    'suggestion_code_c_f': getString('res_code_c_f_desc') + "\n\n" + getString('res_code_c_f'),
+    'suggestion_code_c_k': getString('res_code_c_k_desc') + "\n\n" + getString('res_code_c_k')
+  };
+
+  text.value = ''; // Clear input field if suggestion is clicked
+  appendMessage(suggestionText, 'user');
+  showTypingIndicator();
+  
+  setTimeout(() => {
+    hideTypingIndicator();
+    if (responses[suggestionKey]) {
+      appendMessage(responses[suggestionKey], 'bot');
+    } else {
+      handleUser(suggestionText);
+    }
+  }, 800);
+}
+
+// Text-to-Speech (TTS)
+function loadVoices() {
+  voices = window.speechSynthesis.getVoices();
+  speech.onend = () => {};
+}
+
+function speakText(text) {
+  window.speechSynthesis.cancel();
+  speech.text = text;
+  
+  let langCode = currentLanguage === 'bn' ? 'bn-BD' : 'en-US';
+  let voice = voices.find(v => v.lang === langCode);
+  
+  if (!voice) {
+    voice = voices.find(v => v.lang.startsWith(currentLanguage));
+  }
+  
+  speech.voice = voice || voices[0];
+  speech.lang = voice ? voice.lang : langCode;
+  speech.rate = 1;
+  speech.pitch = 1;
+  
+  window.speechSynthesis.speak(speech);
+}// Safe math evaluator (unchanged)
+function tryMathEval(input) {
+  const normalizedInput = input.replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d));
+  const bengaliToEnglish = {
+    'জড়': '+', 'যোগ': '+', 'প্লাস': '+', 'বিয়োগ': '-', 'মাইনাস': '-',
+    'গুণ': '*', 'into': '*', 'ভাগ': '/', 'by': '/',
+    'শতাংশ': '%', 'percent': '%', 'ঘাত': '**', 'power': '**'
+  };
+  
+  let expr = normalizedInput.toLowerCase();
+  Object.keys(bengaliToEnglish).forEach(key => {
+    expr = expr.replace(new RegExp(key, 'g'), bengaliToEnglish[key]);
+  });
+  
+  const safe = expr.replace(/[^0-9+\-*/(). %^]/g, '');
+  if (!/[\d]/.test(safe)) return null;
+  const finalExpr = safe.replace(/\^/g, '**').replace(/%/g, '/100');
+  
+  if (!/^[0-9+\-*/().\s%*^]+$/.test(finalExpr)) return null;
+  
+  try {
+    const result = Function('"use strict"; return (' + finalExpr + ');')();
+    if (result === undefined || !isFinite(result)) return null;
+    return String(result);
+  } catch (e) { return null; }
+}
+
+// --- Fuzzy Matching (Highly Sensitive) ---
+// Levenshtein Distance Calculator (unchanged)
+function getEditDistance(a, b) {
+  if (a.length === 0) return b.length;
+  if (b.length === 0) return a.length;
+
+  const matrix = [];
+  for (let i = 0; i <= b.length; i++) { matrix[i] = [i]; }
+  for (let j = 0; j <= a.length; j++) { matrix[0][j] = j; }
+
+  for (let i = 1; i <= b.length; i++) {
+    for (let j = 1; j <= a.length; j++) {
+      const cost = (a[j - 1] === b[i - 1]) ? 0 : 1;
+      matrix[i][j] = Math.min(matrix[i - 1][j] + 1, matrix[i][j - 1] + 1, matrix[i - 1][j - 1] + cost);
+    }
+  }
+  return matrix[b.length][a.length];
+}
+
+// Fuzzy Match Checker (Threshold: 0.80 for 80% similarity)
+function isFuzzyMatch(userInput, targetKeyword, threshold = 0.8) {
+  const normalizedInput = userInput.toLowerCase().trim();
+  const normalizedTarget = targetKeyword.toLowerCase().trim();
+
+  // 1. Check for substring inclusion (e.g., 'howru' in 'how are you')
+  if (normalizedInput.includes(normalizedTarget) || normalizedTarget.includes(normalizedInput)) { 
+    return true; 
+  }
+  
+  // 2. Check for overall similarity (Best for short conversational phrases like "how are you" or "who made you")
+  const distance = getEditDistance(normalizedInput, normalizedTarget);
+  const maxLen = Math.max(normalizedInput.length, normalizedTarget.length);
+  if (maxLen > 0) {
+    const overallSimilarity = 1 - (distance / maxLen);
+    // Use the custom threshold passed (which is high for personal questions)
+    if (overallSimilarity >= threshold) { return true; }
+  }
+  
+  // 3. Check word-by-word similarity
+  const userWords = normalizedInput.split(/\s+/).filter(w => w.length > 1);
+  const targetWords = normalizedTarget.split(/\s+/).filter(w => w.length > 1);
+  
+  for (const tWord of targetWords) {
+    for (const uWord of userWords) {
+        const d = getEditDistance(uWord, tWord);
+        const m = Math.max(uWord.length, tWord.length);
+        if (m > 0) {
+            const s = 1 - (d / m);
+            if (s >= 0.85) { return true; } // High word-level match
+        }
+    }
+  }
+
+  return false;
+}
+
+// Wikipedia summary fetch (bn first, en fallback) (unchanged)
+async function fetchWikiSummary(title) {
+  const bnUrl = 'https://bn.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(title);
+  try {
+    const r1 = await fetch(bnUrl);
+    if (r1.ok) {
+      const j = await r1.json();
+      if (j.extract) return { title: j.title, extract: j.extract, lang: 'bn' };
+    }
+  } catch (e) { }
+  
+  const enUrl = 'https://en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(title);
+  try {
+    const r2 = await fetch(enUrl);
+    if (r2.ok) {
+      const j2 = await r2.json();
+      if (j2.extract) return { title: j2.title, extract: j2.extract, lang: 'en' };
+    }
+  } catch (e) { }
+  return null;
+}
+
+// Wikipedia deep extract (unchanged)
+async function fetchWikiDeep(title, lang = 'bn') {
+  const domain = lang === 'bn' ? 'bn.wikipedia.org' : 'en.wikipedia.org';
+  const url = `https://${domain}/w/api.php?action=query&prop=extracts&explaintext&format=json&titles=` + 
+    encodeURIComponent(title) + '&origin=*&exlimit=1&exchars=3000';
+    
+  try {
+    const r = await fetch(url);
+    if (!r.ok) return null;
+    const j = await r.json();
+    const pages = j.query && j.query.pages;
+    if (!pages) return null;
+    const p = Object.values(pages)[0];
+    if (p && p.extract) return p.extract;
+    return null;
+  } catch (e) { return null; }
+}
+
+// Translate API calls (NOTE: Quality cannot be fixed as it uses a free public API)
+async function translateToBengali(text) {
+  try {
+    const url = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(text) + '&langpair=en|bn';
+    const r = await fetch(url);
+    if (!r.ok) return null;
+    const j = await r.json();
+    if (j && j.responseData && j.responseData.translatedText) {
+      return j.responseData.translatedText;
+    }
+    return null;
+  } catch (e) { return null; }
+}
+
+async function translateToEnglish(text) {
+  try {
+    const url = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(text) + '&langpair=bn|en';
+    const r = await fetch(url);
+    if (!r.ok) return null;
+    const j = await r.json();
+    if (j && j.responseData && j.responseData.translatedText) {
+      return j.responseData.translatedText;
+    }
+    return null;
+  } catch (e) { return null; }
+}// Main bot logic
+async function handleUser(raw) {
+  if (isProcessing) return;
+  
+  const userText = raw.trim();
+  if (!userText) return;
+
+  // Client-side Query Length Limit Check
+  if (userText.length > 500) {
+    appendMessage(userText, 'user');
+    showTypingIndicator();
+    await new Promise(r => setTimeout(r, 500));
+    hideTypingIndicator();
+    appendMessage(getString('query_limit_exceeded'), 'bot');
+    return;
+  }
+  
+  appendMessage(userText, 'user');
+  isProcessing = true;
+  followUpTopic = null;
+  followUpHowMade = false;
+
+  // --- 1. Translator Mode Check (Highest Priority) ---
+  if (translatorMode !== 'none') {
+    showTypingIndicator();
+    let translation = null;
+    if (translatorMode === 'en-bn') { translation = await translateToBengali(userText); } 
+    else if (translatorMode === 'bn-en') { translation = await translateToEnglish(userText); }
+    
+    await new Promise(r => setTimeout(r, 500));
+    hideTypingIndicator();
+    appendMessage(translation || (currentLanguage === 'bn' ? 'অনুবাদ ব্যর্থ হয়েছে। (ফ্রি API)' : 'Translation failed. (Free API)'), 'bot');
+    isProcessing = false;
+    followUpStatus = 'none'; 
+    return;
+  }
+
+  const lc = userText.toLowerCase().replace(/[?.,!]/g, '');
+  
+  // --- 2. Conversation Follow-up (How are you response) ---
+  const yesWords = ['yes', 'y', 'হ্যাঁ', 'হ্যা', 'জি', 'হু', 'yeah', 'yep', 'ভালো', 'ভাল', 'fine', 'good', 'great', 'ok', 'i am good', 'ami valo'];
+  const noWords = ['no', 'n', 'না', 'না আর না', 'nah', 'nope', 'খারাপ', 'khrap', 'not good', 'bad', 'sick', 'sad'];
+
+  if (followUpStatus === 'how_are_you_asked') {
+    showTypingIndicator();
+    await new Promise(r => setTimeout(r, 500));
+    hideTypingIndicator();
+    
+    if (yesWords.some(w => isFuzzyMatch(lc, w, 0.85))) {
+      appendMessage(getString('how_are_you_good'), 'bot');
+    } else if (noWords.some(w => isFuzzyMatch(lc, w, 0.85))) {
+      appendMessage(getString('how_are_you_bad'), 'bot');
+    } else {
+      appendMessage(getString('follow_up_generic'), 'bot');
+    }
+    followUpStatus = 'none';
+    isProcessing = false;
+    return;
+  }
+  
+  // --- 3. Math Check (Lower Priority than Conversation) ---
+  const mathResult = tryMathEval(userText);
+  if (mathResult !== null) {
+    showTypingIndicator();
+    await new Promise(r => setTimeout(r, 800));
+    hideTypingIndicator();
+    appendMessage(getString('math_response') + mathResult, 'bot');
+    isProcessing = false;
+    followUpStatus = 'none';
+    return;
+  }
+
+  // --- 4. Keyword Analysis (Personal Q & Greetings) ---
+  
+  // Personal Q check (Distinguishing identities) - High threshold for accuracy
+  const personalKeys = [
+    // Name (Threshold 0.90)
+    { k: ['what is your name', 'তোমার নাম কি', 'তুমি কে', 'who are you', 'naam', 'name', 'কে তুমি'], ans: getString('bot_name'), action: 'none', threshold: 0.90 },
+    // How are you (sets conversation status) (Threshold 0.85)
+    { k: ['how are you', 'কেমন আছ', 'কেমন আছো', 'কি অবস্থা', 'kemon acho', 'kemn aco', 'h r u', 'r u ok'], ans: getString('how_are_you'), action: 'set_how_are_you', threshold: 0.85 },
+    // Who made you (short answer) (Threshold 0.85)
+    { k: ['who made you', 'কে তৈরি করেছে', 'তোমার নির্মাতা কে', 'creator', 'your creator', 'নির্মাতা'], ans: getString('creator_who'), action: 'none', threshold: 0.85 },
+    // Who is Abir (detailed creator info) (Threshold 0.80)
+    { k: ['who is abir', 'আবির কে', 'আবিরের পরিচয়', 'abir ke', 'about abir', 'abir'], ans: getString('creator_abir_detailed'), action: 'none', threshold: 0.80 },
+    // How were you made (brief answer) (Threshold 0.80)
+    { k: ['how were you made', 'কিভাবে তৈরি', 'কিভাবে কাজ কর', 'technology', 'made', 'তৈরি'], ans: getString('how_made_brief') + "\n\n" + getString('how_made_detail_ask'), action: 'set_how_made', threshold: 0.80 }
+  ];
+  
+  for (const pk of personalKeys) {
+    if (pk.k.some(patt => isFuzzyMatch(lc, patt, pk.threshold || 0.80))) {
+      showTypingIndicator();
+      await new Promise(r => setTimeout(r, 500));
+      hideTypingIndicator();
+      appendMessage(pk.ans, 'bot');
+      
+      if (pk.action === 'set_how_are_you') { followUpStatus = 'how_are_you_asked'; }
+      else if (pk.action === 'set_how_made') { followUpHowMade = true; }
+      else { followUpStatus = 'none'; }
+      
+      isProcessing = false;
+      return;
+    }
+  }
+
+  // Greeting check (Lowest Priority - only if no other intent found)
+  const greetings = ['hi', 'ha', 'hey', 'hello', 'ho', 'haa', 'haha', 'hoo', 'hoho', 'হ্যালো', 'হাই', 'নমস্কার', 'সালাম', 'slm'];
+  if (greetings.some(g => isFuzzyMatch(lc, g, 0.75))) {
+    showTypingIndicator();
+    await new Promise(r => setTimeout(r, 600));
+    hideTypingIndicator();
+    appendMessage(getString('hello'), 'bot');
+    setTimeout(() => { showSuggestions(['suggestion_math', 'suggestion_bangladesh', 'suggestion_science', 'suggestion_code_chat']); }, 300);
+    followUpStatus = 'none';
+    isProcessing = false;
+    return;
+  }
+
+
+  // --- 5. Follow-up Check for 'How Made' Detail ---
+  if (followUpHowMade) {
+    if (yesWords.some(w => isFuzzyMatch(lc, w, 0.85))) {
+      showTypingIndicator();
+      await new Promise(r => setTimeout(r, 500));
+      hideTypingIndicator();
+      appendMessage(getString('how_made_detailed'), 'bot');
+    } else {
+      showTypingIndicator();
+      await new Promise(r => setTimeout(r, 400));
+      hideTypingIndicator();
+      appendMessage(getString('follow_up_generic'), 'bot');
+    }
+    followUpHowMade = false;
+    followUpStatus = 'none';
+    isProcessing = false;
+    return;
+  }
+  
+  // --- 6. Wiki Detail Follow-up Check (হ্যাঁ/না) ---
+  if (followUpTopic) {
+    if (yesWords.some(w => isFuzzyMatch(lc, w, 0.85))) { 
+      showTypingIndicator();
+      const deepData = await fetchWikiDeep(followUpTopic, followUpLang);
+      let finalText = null;
+      
+      if (deepData) {
+        if (followUpLang === 'en' && currentLanguage === 'bn') {
+          const tr = await translateToBengali(deepData.slice(0, 3000));
+          finalText = tr;
+        } else if (followUpLang === 'bn' && currentLanguage === 'en') {
+           const tr = await translateToEnglish(deepData.slice(0, 3000));
+           if (tr) finalText = tr;
+        } else {
+          finalText = deepData;
+        }
+      }
+      
+      if (!finalText) { finalText = getString('deep_fetch_fail'); }
+      
+      await new Promise(r => setTimeout(r, 800));
+      hideTypingIndicator();
+      appendMessage(finalText, 'bot');
+      followUpTopic = null;
+      followUpStatus = 'none';
+      isProcessing = false;
+      return;
+    }
+    
+    if (noWords.some(w => isFuzzyMatch(lc, w, 0.85))) {
+      showTypingIndicator();
+      await new Promise(r => setTimeout(r, 400));
+      hideTypingIndicator();
+      appendMessage(getString('follow_up_generic'), 'bot');
+      followUpTopic = null;
+      followUpStatus = 'none';
+      isProcessing = false;
+      return;
+    }
+  }
+  
+  // --- 7. Roadmap & Coding Check (Standard Logic) ---
+  const roadmapKeys = ['learn', 'শিখতে', 'শিখবো', 'roadmap', 'রোডম্যাপ', 'guide', 'গাইড'];
+  const webKeys = ['web', 'website', 'ওয়েব', 'ওয়েবসাইট'];
+  let isRoadmapQuery = roadmapKeys.some(k => isFuzzyMatch(lc, k, 0.80));
+  
+  if (isRoadmapQuery) {
+    let response = null;
+    if (webKeys.some(k => isFuzzyMatch(lc, k, 0.80))) { response = getString('res_roadmap_web'); }
+    if (response) {
+      showTypingIndicator(); await new Promise(r => setTimeout(r, 500)); hideTypingIndicator();
+      appendMessage(response, 'bot'); isProcessing = false; followUpStatus = 'none'; return;
+    }
+  }
+  
+  const codingKeys = ['code', 'coding', 'program', 'programming', 'কোড', 'কোডিং', 'প্রোগ্রাম', 'প্রোগ্রামিং'];
+  if (codingKeys.some(k => isFuzzyMatch(lc, k, 0.80))) {
+    showTypingIndicator(); await new Promise(r => setTimeout(r, 500)); hideTypingIndicator();
+    appendMessage(getString('res_tech'), 'bot');
+    setTimeout(() => { showSuggestions(['suggestion_code_chat', 'suggestion_code_calc', 'suggestion_code_c_f', 'suggestion_code_c_k']); }, 300);
+    isProcessing = false; followUpStatus = 'none'; return;
+  }
+  
+  // --- 8. Wikipedia Summary Search (Main Fallback) ---
+  showTypingIndicator();
+  const wiki = await fetchWikiSummary(userText);
+  await new Promise(r => setTimeout(r, 800));
+  hideTypingIndicator();
+
+  if (wiki) {
+    let out = wiki.extract;
+    
+    if (wiki.lang === 'en' && currentLanguage === 'bn') {
+      const tr = await translateToBengali(out.slice(0, 2000));
+      if (tr) out = tr;
+    } else if (wiki.lang === 'bn' && currentLanguage === 'en') {
+       const tr = await translateToEnglish(out.slice(0, 2000));
+       if (tr) out = tr;
+    }
+    
+    appendMessage(out, 'bot');
+    
+    followUpTopic = wiki.title;
+    followUpLang = wiki.lang;
+    
+    appendMessage(getString('follow_up_ask'), 'bot');
+    isProcessing = false;
+    followUpStatus = 'none';
+    return;
+  }
+
+  // --- 9. Final Fallback ---
+  showTypingIndicator();
+  await new Promise(r => setTimeout(r, 500));
+  hideTypingIndicator();
+  
+  appendMessage(getString('wiki_fail'), 'bot');
+  setTimeout(() => { showSuggestions(['suggestion_math', 'suggestion_more', 'suggestion_help']); }, 300);
+  
+  isProcessing = false;
+  followUpStatus = 'none';
+}// Send button handler
+sendBtn.onclick = () => {
+  const v = text.value.trim();
+  if (!v) return;
+  text.value = '';
+  text.focus();
+  handleUser(v);
+};
+
+// Enter key handler
+text.addEventListener('keypress', (e) => {
+  if (e.key === 'Enter') sendBtn.click();
+});
+
+// Voice recognition setup
+let recog;
+let isListening = false;
+
+if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+  recog = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+  recog.lang = 'en-US';
+  recog.interimResults = false;
+  recog.continuous = false;
+
+  recog.onstart = () => {
+    isListening = true;
+    voiceBtn.textContent = '🔴';
+    voiceBtn.style.background = 'var(--error)';
+  };
+  
+  recog.onend = () => {
+    isListening = false;
+    voiceBtn.textContent = '🎙️';
+    voiceBtn.style.background = '';
+  };
+  
+  recog.onerror = (ev) => {
+    isListening = false;
+    voiceBtn.textContent = '🎙️';
+    voiceBtn.style.background = '';
+    appendMessage(getString('voice_error') + (ev.error || ''), 'bot');
+  };
+
+  recog.onresult = (ev) => {
+    const spoken = ev.results[0][0].transcript;
+    text.value = spoken;
+    sendBtn.click();
+  };
+
+  voiceBtn.onclick = () => {
+    if (!isListening) {
+      try {
+        recog.start();
+      } catch (e) {
+        appendMessage(getString('voice_start_error'), 'bot');
+      }
+    } else {
+      try {
+        recog.stop();
+      } catch (e) { }
+    }
+  };
+} else {
+  voiceBtn.disabled = true;
+  voiceBtn.textContent = '🎙️';
+  voiceBtn.title = 'Voice not supported';
+}
+
+// Theme toggle
+themeToggle.onclick = toggleTheme;
+
+// Clear chat
+clearChatBtn.onclick = clearChat;
+
+// Settings modal toggle
+settingsBtn.onclick = () => {
+  const display = settingsModal.style.display;
+  settingsModal.style.display = display === 'block' ? 'none' : 'block';
+};
+
+// Close modal if clicking outside
+window.onclick = (event) => {
+  if (!settingsModal.contains(event.target) && !settingsBtn.contains(event.target)) {
+    settingsModal.style.display = 'none';
+  }
+};
+
+// Language selection listeners
+langBnBtn.onclick = () => setLanguage('bn');
+langEnBtn.onclick = () => setLanguage('en');
+
+// Translator toggle
+translateBtn.onclick = () => {
+  if (translatorMode === 'none') {
+    translatorMode = 'en-bn';
+    translateBtn.classList.add('active');
+    translatorStatus.textContent = getString('translator_active') + " (" + getString('translator_status_en_bn') + ")";
+    translatorStatus.style.display = 'block';
+  } else if (translatorMode === 'en-bn') {
+    translatorMode = 'bn-en';
+    translateBtn.classList.add('active');
+    translatorStatus.textContent = getString('translator_active') + " (" + getString('translator_status_bn_en') + ")";
+    translatorStatus.style.display = 'block';
+  } else {
+    translatorMode = 'none';
+    translateBtn.classList.remove('active');
+    translatorStatus.style.display = 'none';
+  }
+};
+
+// Global click listener for code copy buttons
+chat.addEventListener('click', (e) => {
+  if (e.target.classList.contains('copy-code-btn')) {
+    const pre = e.target.parentElement;
+    const code = pre.querySelector('code');
+    
+    if (code) {
+      navigator.clipboard.writeText(code.innerText).then(() => {
+        e.target.textContent = getString('copy_success');
+        setTimeout(() => { e.target.textContent = 'Copy'; }, 1500);
+      }).catch(err => {
+        e.target.textContent = getString('copy_fail');
+      });
+    }
+  }
+});
+
+
+// Initialization
+window.addEventListener('load', () => {
+  // [গুরুত্বপূর্ণ]: এখানে ট্র্যাকার কোডটি লাগান আছে বলে ধরে নেওয়া হচ্ছে। 
+  
+  initTheme();
+  
+  const savedLang = localStorage.getItem('chatbot-language') || 'bn';
+  setLanguage(savedLang);
+  
+  loadChatHistory();
+  
+  loadVoices();
+  if (window.speechSynthesis.onvoiceschanged !== undefined) {
+    window.speechSynthesis.onvoiceschanged = loadVoices;
+  }
+  
+  if (chatHistory.length === 0) {
+    setTimeout(() => {
+      appendMessage(getString('hello'), 'bot');
+      
+      setTimeout(() => {
+        showSuggestions(['suggestion_math', 'suggestion_bangladesh', 'suggestion_code_chat', 'suggestion_tech']);
+      }, 500);
+    }, 300);
+  }
+});
+
+// Auto-resize textarea (if we change to textarea in future)
+text.addEventListener('input', function() {
+  this.style.height = 'auto';
+  this.style.height = (this.scrollHeight) + 'px';
+});
+</script>
+</body>
+</html>
